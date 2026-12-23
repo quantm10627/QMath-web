@@ -1,0 +1,5 @@
+# Production PostgreSQL driver (install in Docker / Neon production)
+-r requirements.txt
+asyncpg>=0.30.0
+psycopg2-binary>=2.9.10
+sentry-sdk[fastapi]>=2.19.0

@@ -1,0 +1,65 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --q-canvas: #F7FBF8;
+  --q-surface: #FFFFFF;
+  --q-border: #DCECE1;
+  --q-ink: #14261C;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+html,
+body {
+  font-family: var(--font-be-vietnam), "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+  background-color: var(--q-canvas);
+  color: var(--q-ink);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* +25% larger, crisp math numbers & operators for Grade 5 legibility */
+.katex {
+  font-size: 1.42em !important;
+  line-height: 1.25;
+  color: #14261C;
+}
+
+.qmath-formula .katex .mord,
+.qmath-formula .katex .mbin,
+.qmath-formula .katex .mrel {
+  font-weight: 500;
+}
+
+.qmath-option-math .katex {
+  font-size: 1.48em !important;
+}
+
+.qmath-prompt-math .katex {
+  font-size: 1.45em !important;
+}
+
+.katex-display {
+  margin: 0.65rem 0 !important;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* 90% White & Green disciplined surface */
+.q-card {
+  @apply bg-white rounded-3xl border border-[#DCECE1] shadow-card;
+}
+
+/* Hide horizontal scrollbar on compact chapter index bar while keeping smooth touch swipe */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
