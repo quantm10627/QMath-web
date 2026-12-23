@@ -145,6 +145,58 @@ def grade_question(
             return False
         return bool(submitted_answer.get("value")) is bool(answer_key.get("correct_value"))
 
+    if question_type == "compare_sign":
+        sub_sign = str(submitted_answer.get("sign", "")).strip()
+        exp_sign = str(answer_key.get("correct_sign", "")).strip()
+        return sub_sign in (">", "<", "=") and sub_sign == exp_sign
+
+    if question_type == "inline_blank":
+        sub_blanks = submitted_answer.get("blanks")
+        exp_blanks = answer_key.get("blanks")
+        if not isinstance(sub_blanks, dict) or not isinstance(exp_blanks, dict) or not exp_blanks:
+            return False
+        for blank_id, expected_spec in exp_blanks.items():
+            raw_val = str(sub_blanks.get(blank_id, "")).strip()
+            if not raw_val:
+                return False
+            spec = expected_spec if isinstance(expected_spec, dict) else {"canonical": str(expected_spec)}
+            ok, _ = verify_fill_blank(raw_val, spec)
+            if not ok:
+                return False
+        return True
+
+    if question_type == "table_fill":
+        sub_cells = submitted_answer.get("cells")
+        exp_cells = answer_key.get("cells")
+        if not isinstance(sub_cells, dict) or not isinstance(exp_cells, dict) or not exp_cells:
+            return False
+        for cell_id, expected_spec in exp_cells.items():
+            raw_val = str(sub_cells.get(cell_id, "")).strip()
+            if not raw_val:
+                return False
+            spec = expected_spec if isinstance(expected_spec, dict) else {"canonical": str(expected_spec)}
+            ok, _ = verify_fill_blank(raw_val, spec)
+            if not ok:
+                return False
+        return True
+
+    if question_type == "word_bank":
+        sub_slots = submitted_answer.get("slots")
+        exp_slots = answer_key.get("correct_slots")
+        if not isinstance(sub_slots, list) or not isinstance(exp_slots, list) or not exp_slots:
+            return False
+        if len(sub_slots) != len(exp_slots):
+            return False
+        # Support optional commutative_pairs (e.g. [0, 2] for a * b = b * a)
+        norm_sub = [str(x).strip() for x in sub_slots]
+        norm_exp = [str(x).strip() for x in exp_slots]
+        if norm_sub == norm_exp:
+            return True
+        for alt in answer_key.get("accepted_alternatives", []):
+            if isinstance(alt, list) and [str(x).strip() for x in alt] == norm_sub:
+                return True
+        return False
+
     return False
 
 
@@ -207,6 +259,26 @@ def validate_question_pedagogy(
     elif question_type == "true_false":
         if not isinstance(answer_key_json.get("correct_value"), bool):
             issues.append("Câu Đúng/Sai phải có giá trị boolean true hoặc false.")
+
+    elif question_type == "compare_sign":
+        if str(answer_key_json.get("correct_sign", "")).strip() not in (">", "<", "="):
+            issues.append("Câu điền dấu so sánh phải có correct_sign là '>', '<' hoặc '='.")
+
+    elif question_type == "inline_blank":
+        blanks = answer_key_json.get("blanks", {})
+        if not isinstance(blanks, dict) or not blanks:
+            issues.append("Câu điền ô trống trong câu cần ít nhất 1 đáp án trong blanks.")
+
+    elif question_type == "table_fill":
+        cells = answer_key_json.get("cells", {})
+        if not isinstance(cells, dict) or not cells:
+            issues.append("Câu điền bảng cần ít nhất 1 ô cần điền trong cells.")
+
+    elif question_type == "word_bank":
+        slots = answer_key_json.get("correct_slots", [])
+        bank = content_json.get("bank", [])
+        if not isinstance(slots, list) or not slots or len(bank) < len(slots):
+            issues.append("Câu ghép thẻ vào chỗ trống cần danh sách correct_slots và kho thẻ bank hợp lệ.")
 
     return len(issues) == 0, issues
 

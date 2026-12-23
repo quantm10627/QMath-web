@@ -6,12 +6,7 @@ import { ArrowRight, BookOpen, CheckCircle2, ListTree } from "lucide-react";
 import { PublicHeader } from "@/components/layout/PublicHeader";
 import { QButton } from "@/components/ui/QButton";
 import { apiFetch, getCachedApi } from "@/lib/api";
-
-const TEXTBOOKS = [
-  { code: "KNTT", label: "Kết nối tri thức" },
-  { code: "CTST", label: "Chân trời sáng tạo" },
-  { code: "CD", label: "Cánh Diều" },
-] as const;
+import { formatVnText } from "@/lib/vn-text";
 
 const VERTICAL_TITLES: Record<string, string> = {
   C01: "Ôn tập & Bổ sung Phân số",
@@ -24,16 +19,27 @@ const VERTICAL_TITLES: Record<string, string> = {
   C08: "Ôn tập & Tư duy vào Lớp 6",
 };
 
+const HK1_CODES = new Set(["C01", "C02", "C03", "C04"]);
+
 export default function Grade5CurriculumPage() {
-  const [textbook, setTextbook] = useState<"KNTT" | "CTST" | "CD">("KNTT");
-  const [data, setData] = useState<any>(() => getCachedApi(`/learn/grade-5/map?textbook=${textbook}`));
+  const [semester, setSemester] = useState<"hk1" | "hk2">("hk1");
+  const [data, setData] = useState<any>(() => getCachedApi("/learn/grade-5/map?textbook=KNTT"));
   const [activeCode, setActiveCode] = useState("C01");
 
   useEffect(() => {
-    apiFetch(`/learn/grade-5/map?textbook=${textbook}`).then(setData).catch(() => {});
-  }, [textbook]);
+    apiFetch("/learn/grade-5/map?textbook=KNTT").then(setData).catch(() => {});
+  }, []);
 
-  const topics = data?.topics || [];
+  const allTopics = data?.topics || [];
+  const topics = allTopics.filter((t: any) =>
+    semester === "hk1" ? HK1_CODES.has(t.code) : !HK1_CODES.has(t.code)
+  );
+  const chapterOffset = semester === "hk1" ? 0 : 4;
+
+  const handleSemesterChange = (next: "hk1" | "hk2") => {
+    setSemester(next);
+    setActiveCode(next === "hk1" ? "C01" : "C05");
+  };
 
   useEffect(() => {
     if (!topics.length || typeof IntersectionObserver === "undefined") return;
@@ -71,24 +77,32 @@ export default function Grade5CurriculumPage() {
               Chương trình Toán Lớp 5
             </h1>
             <p className="text-[#4B6356] max-w-2xl">
-              Tự động đồng bộ tên bài học theo cả 3 bộ sách giáo khoa phổ biến tại Việt Nam.
+              Chia rõ 2 học kỳ bám sát bộ Sách giáo khoa Toán Lớp 5 thống nhất của Bộ GD&amp;ĐT (Học kỳ 1 · Tập 1 và Học kỳ 2 · Tập 2).
             </p>
           </div>
-          <div className="flex flex-wrap gap-1.5 bg-white p-1.5 rounded-2xl border border-[#DCECE1]">
-            {TEXTBOOKS.map((tb) => (
-              <button
-                key={tb.code}
-                type="button"
-                onClick={() => setTextbook(tb.code)}
-                className={`px-3.5 py-1.5 rounded-xl font-semibold text-xs transition-colors ${
-                  textbook === tb.code
-                    ? "bg-[#16A34A] text-white"
-                    : "text-[#4B6356] hover:bg-[#F1F8F3]"
-                }`}
-              >
-                {tb.label}
-              </button>
-            ))}
+          <div className="inline-flex items-center gap-1.5 bg-white p-1.5 rounded-2xl border border-[#DCECE1]">
+            <button
+              type="button"
+              onClick={() => handleSemesterChange("hk1")}
+              className={`px-4 py-2 rounded-xl font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition-colors ${
+                semester === "hk1"
+                  ? "bg-[#16A34A] text-white"
+                  : "text-[#4B6356] hover:bg-[#F1F8F3]"
+              }`}
+            >
+              <BookOpen className="w-3.5 h-3.5" /> Học kỳ 1 (Tập 1)
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSemesterChange("hk2")}
+              className={`px-4 py-2 rounded-xl font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition-colors ${
+                semester === "hk2"
+                  ? "bg-[#16A34A] text-white"
+                  : "text-[#4B6356] hover:bg-[#F1F8F3]"
+              }`}
+            >
+              <BookOpen className="w-3.5 h-3.5" /> Học kỳ 2 (Tập 2)
+            </button>
           </div>
         </div>
 
@@ -99,7 +113,7 @@ export default function Grade5CurriculumPage() {
             <aside className="md:sticky md:top-24 q-card p-4 space-y-2.5">
               <div className="flex items-center justify-between px-1 pb-1 border-b border-[#EBF3ED]">
                 <h2 className="font-bold text-sm text-[#14261C] flex items-center gap-2">
-                  <ListTree className="w-4 h-4 text-[#16A34A]" /> Mục lục chương
+                  <ListTree className="w-4 h-4 text-[#16A34A]" /> Mục lục {semester === "hk1" ? "Học kỳ 1" : "Học kỳ 2"}
                 </h2>
                 <span className="text-xs font-medium text-[#4B6356]">{topics.length} chương</span>
               </div>
@@ -122,7 +136,7 @@ export default function Grade5CurriculumPage() {
                           isAct ? "bg-[#16A34A] text-white" : "bg-[#EFF6F1] text-[#4B6356]"
                         }`}
                       >
-                        {idx + 1}
+                        {chapterOffset + idx + 1}
                       </span>
                       <span className="flex-1 text-xs leading-snug truncate">
                         {VERTICAL_TITLES[t.code] || t.title}
@@ -147,8 +161,8 @@ export default function Grade5CurriculumPage() {
                     <span className="inline-block text-xs font-bold px-2.5 py-1 rounded-full bg-[#EBF9EF] text-[#15803D] border border-[#BCE5C9] mb-2">
                       {topic.code}
                     </span>
-                    <h2 className="font-bold text-xl text-[#14261C]">{topic.title}</h2>
-                    <p className="text-sm text-[#4B6356] mt-1">{topic.description}</p>
+                    <h2 className="font-bold text-xl text-[#14261C]">{formatVnText(topic.title)}</h2>
+                    <p className="text-sm text-[#4B6356] mt-1">{formatVnText(topic.description)}</p>
                   </div>
                   <Link href={`/toan-lop-5/${topic.slug}`} prefetch>
                     <QButton size="sm" variant="ghost">
@@ -165,9 +179,9 @@ export default function Grade5CurriculumPage() {
                     >
                       <BookOpen className="w-5 h-5 text-[#16A34A] shrink-0 mt-0.5" />
                       <div className="min-w-0">
-                        <div className="font-semibold text-[#14261C] text-sm">{lesson.title}</div>
-                        <div className="text-xs text-[#15803D] font-medium mt-0.5">{lesson.textbook_label}</div>
-                        <div className="text-xs text-[#4B6356] mt-1">{lesson.summary}</div>
+                        <div className="font-semibold text-[#14261C] text-sm">{formatVnText(lesson.title)}</div>
+                        <div className="text-xs text-[#15803D] font-medium mt-0.5">{formatVnText(lesson.textbook_label)}</div>
+                        <div className="text-xs text-[#4B6356] mt-1">{formatVnText(lesson.summary)}</div>
                       </div>
                     </div>
                   ))}

@@ -43,7 +43,7 @@ export default function StudentProfilePage() {
           <div className="space-y-2 text-center sm:text-left">
             <h1 className="font-display font-black text-3xl text-slate-900">{user?.full_name}</h1>
             <p className="text-sm font-semibold text-slate-500">
-              Tên đăng nhập: <code className="bg-slate-100 px-2 py-0.5 rounded-lg">{user?.username}</code> • Toán Lớp 5 ({prof?.preferred_textbook})
+              Tên đăng nhập: <code className="bg-slate-100 px-2 py-0.5 rounded-lg">{user?.username}</code> • Toán Lớp 5 (SGK Bộ GD&ĐT)
             </p>
             <div className="flex flex-wrap justify-center sm:justify-start gap-3 pt-2">
               <span className="px-3.5 py-1.5 rounded-2xl bg-emerald-50 border border-emerald-200 font-display font-black text-sm text-emerald-800 flex items-center gap-1.5">

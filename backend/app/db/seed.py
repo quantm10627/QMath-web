@@ -1125,6 +1125,10 @@ async def seed_database(db: AsyncSession) -> None:
 
     await db.commit()
 
+    # Also seed diverse SGK Toán 5 interactive formats (inline_blank, compare_sign, table_fill, word_bank)
+    from app.db.seed_sgk_diverse import seed_diverse_sgk_questions
+    await seed_diverse_sgk_questions(db)
+
 
 async def main() -> None:
     async with engine.begin() as conn:

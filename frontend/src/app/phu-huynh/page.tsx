@@ -654,15 +654,6 @@ export default function ParentPortalPage() {
                 placeholder="Mật khẩu dễ nhớ cho bé (từ 4 ký tự)"
                 className="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 text-sm"
               />
-              <select
-                value={newChild.preferred_textbook}
-                onChange={(e) => setNewChild((p) => ({ ...p, preferred_textbook: e.target.value }))}
-                className="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 bg-white text-sm font-semibold"
-              >
-                <option value="KNTT">SGK: Kết nối tri thức</option>
-                <option value="CTST">SGK: Chân trời sáng tạo</option>
-                <option value="CD">SGK: Cánh Diều</option>
-              </select>
               <QButton type="submit" fullWidth variant="emerald">
                 Tạo & Liên kết tài khoản con
               </QButton>

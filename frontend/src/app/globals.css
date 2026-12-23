@@ -21,6 +21,20 @@ body {
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  overflow-wrap: break-word;
+}
+
+/* Balanced headings & orphan-free paragraphs across the entire app */
+h1,
+h2,
+h3,
+h4 {
+  text-wrap: balance;
+}
+
+p,
+li {
+  text-wrap: pretty;
 }
 
 /* +25% larger, crisp math numbers & operators for Grade 5 legibility */
@@ -53,6 +67,34 @@ body {
 /* 90% White & Green disciplined surface */
 .q-card {
   @apply bg-white rounded-3xl border border-[#DCECE1] shadow-card;
+}
+
+/* Coordinate-locked 16:9 full-bleed stage so animated SVG overlays stay pixel-locked to the artwork */
+.qmath-scene-viewport {
+  container-type: size;
+}
+
+.qmath-scene-stage {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: max(100cqw, calc(100cqh * 16 / 9));
+  height: max(100cqh, calc(100cqw * 9 / 16));
+}
+
+@keyframes qmathVideoBreath {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.022);
+  }
+}
+
+.qmath-video-breath {
+  transform-origin: 50% 72%;
+  animation: qmathVideoBreath 16s ease-in-out infinite;
 }
 
 /* Hide horizontal scrollbar on compact chapter index bar while keeping smooth touch swipe */

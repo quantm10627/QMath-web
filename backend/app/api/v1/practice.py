@@ -92,7 +92,7 @@ async def start_practice_session(
         ),
     ]
     for stmt in queries:
-        if len(candidates) >= 6:
+        if len(candidates) >= 24:
             break
         res = await db.execute(stmt)
         rows = list(res.scalars().all())
@@ -101,8 +101,48 @@ async def start_practice_session(
             if r.id not in seen:
                 candidates.append(r)
                 seen.add(r.id)
-                if len(candidates) >= 6:
+                if len(candidates) >= 24:
                     break
+
+    # Prioritize SGK interactive format variety (cap mcq <= 1 & fill_blank <= 1 whenever rich formats exist)
+    if len(candidates) > 6:
+        rich_types = {"inline_blank", "compare_sign", "table_fill", "word_bank", "matching", "ordering", "true_false"}
+        picked: List[Question] = []
+        used_types: Dict[str, int] = {}
+        # Pass 1: take 1 of each distinct rich SGK interactive format (preferring same lesson first)
+        candidates_ordered = sorted(
+            candidates,
+            key=lambda q: (0 if q.lesson_id == lesson.id else 1, 0 if q.question_type in rich_types else 1),
+        )
+        for q in candidates_ordered:
+            if q.question_type in rich_types and used_types.get(q.question_type, 0) == 0:
+                picked.append(q)
+                used_types[q.question_type] = 1
+                if len(picked) >= 6:
+                    break
+        # Pass 2: allow up to 2 of any rich type, and max 1 mcq / 1 fill_blank
+        picked_ids = {q.id for q in picked}
+        for q in candidates_ordered:
+            if len(picked) >= 6:
+                break
+            if q.id in picked_ids:
+                continue
+            cap = 2 if q.question_type in rich_types else 1
+            if used_types.get(q.question_type, 0) < cap:
+                picked.append(q)
+                picked_ids.add(q.id)
+                used_types[q.question_type] = used_types.get(q.question_type, 0) + 1
+        # Pass 3: fallback fill if pool is very small
+        for q in candidates_ordered:
+            if len(picked) >= 6:
+                break
+            if q.id not in picked_ids:
+                picked.append(q)
+                picked_ids.add(q.id)
+        random.shuffle(picked)
+        candidates = picked
+    else:
+        candidates = candidates[:6]
 
     if not candidates:
         raise QMathError("NO_QUESTIONS", "Chưa có câu hỏi cho bài học này.", 404)

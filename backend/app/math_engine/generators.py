@@ -137,12 +137,47 @@ def gen_decimal_operation(rng: random.Random, difficulty: str = "basic") -> Dict
         ]
 
     ans_vn = format_vn_number(ans)
-    q_type = "mcq" if difficulty == "basic" else "fill_blank"
-    if q_type == "mcq":
+    op_tex = {"+": "+", "-": "-", "*": "\\times"}[op]
+    fmt_roll = rng.choice(["inline_blank", "compare_sign", "fill_blank", "mcq"])
+
+    if fmt_roll == "inline_blank":
+        q_type = "inline_blank"
+        prompt = "Điền số thích hợp vào ô trống trong phép tính số thập phân sau:"
+        content_json = {
+            "segments": [
+                {"type": "text", "content": f"${a_vn} {op_tex}$"},
+                {"type": "blank", "id": "b1", "placeholder": "?", "width_chars": 5},
+                {"type": "text", "content": f"$= {ans_vn}$"},
+            ]
+        }
+        answer_key_json = {
+            "blanks": {
+                "b1": {
+                    "canonical": b_vn,
+                    "accepted_values": [b_vn, b_vn.replace(",", ".")],
+                    "sympy_expected": str(b),
+                }
+            }
+        }
+    elif fmt_roll == "compare_sign":
+        q_type = "compare_sign"
+        delta = rng.choice([sp.Rational(0, 1), sp.Rational(1, 2), sp.Rational(-1, 2)])
+        rhs = ans + delta
+        rhs_vn = format_vn_number(rhs)
+        sign = "=" if delta == 0 else ("<" if delta > 0 else ">")
+        prompt = "Tính giá trị vế trái rồi điền dấu so sánh thích hợp (`>`, `<`, `=`):"
+        content_json = {
+            "left_md": f"${a_vn} {op_tex} {b_vn}$",
+            "right_md": f"${rhs_vn}$",
+        }
+        answer_key_json = {"correct_sign": sign}
+    elif fmt_roll == "mcq":
+        q_type = "mcq"
         opts, cid = _make_mcq_options(f"${ans_vn}$", distractors, rng)
         content_json = {"options": opts}
         answer_key_json = {"correct_id": cid}
     else:
+        q_type = "fill_blank"
         content_json = {"input_mode": "decimal", "unit_label": "", "placeholder": "VD: 12,5"}
         answer_key_json = {
             "canonical": ans_vn,
@@ -196,7 +231,43 @@ def gen_triangle_area(rng: random.Random, difficulty: str = "basic") -> Dict[str
     ]
     hint = "Con nhớ công thức tính diện tích hình tam giác phải lấy đáy nhân chiều cao rồi **chia cho 2** nhé!"
 
-    if difficulty == "basic":
+    fmt_roll = rng.choice(["inline_blank", "table_fill", "fill_blank", "mcq"])
+    if fmt_roll == "inline_blank":
+        q_type = "inline_blank"
+        prompt = f"Cho hình tam giác $ABC$ có độ dài đáy $BC = {b_vn}\\text{{ cm}}$ và diện tích $S = {s_vn}\\text{{ cm}}^2$. Điền chiều cao $AH$ vào ô trống:"
+        content_json = {
+            "segments": [
+                {"type": "text", "content": "Chiều cao $AH =$"},
+                {"type": "blank", "id": "b1", "placeholder": "?", "unit": "cm", "width_chars": 4},
+            ]
+        }
+        answer_key_json = {
+            "blanks": {
+                "b1": {
+                    "canonical": h_vn,
+                    "accepted_values": [h_vn, h_vn.replace(",", ".")],
+                    "sympy_expected": str(height),
+                }
+            }
+        }
+        svg_spec["params"]["height_label"] = "AH = ?"
+    elif fmt_roll == "table_fill":
+        q_type = "table_fill"
+        prompt = "Quan sát hình tam giác $ABC$ và điền diện tích thích hợp vào bảng:"
+        content_json = {
+            "headers": ["Độ dài đáy ($BC$)", "Chiều cao ($AH$)", "Diện tích ($S$)"],
+            "rows": [[f"${b_vn}\\text{{ cm}}$", f"${h_vn}\\text{{ cm}}$", {"blank_id": "c1", "placeholder": "?", "unit": "cm²"}]],
+        }
+        answer_key_json = {
+            "cells": {
+                "c1": {
+                    "canonical": s_vn,
+                    "accepted_values": [s_vn, s_vn.replace(",", ".")],
+                    "sympy_expected": expr,
+                }
+            }
+        }
+    elif fmt_roll == "mcq":
         opts, cid = _make_mcq_options(
             f"${s_vn}\\text{{ cm}}^2$",
             [

@@ -67,10 +67,13 @@ async def start_exam_session(
         raise QMathError("NO_QUESTIONS_AVAILABLE", "Ngân hàng câu hỏi chưa có đề sẵn sàng.", 400)
 
     by_diff = {"basic": [], "supplementary": [], "advanced": []}
+    rich_types = {"inline_blank", "compare_sign", "table_fill", "word_bank", "matching", "ordering", "true_false"}
     for q in pool:
         by_diff.setdefault(q.difficulty_tier, []).append(q)
     for lst in by_diff.values():
         random.shuffle(lst)
+        # Prioritize rich SGK interactive formats while keeping a natural mix
+        lst.sort(key=lambda q: 0 if q.question_type in rich_types else 1)
 
     target_total = min(tpl.total_questions, len(pool))
     n_basic = round(target_total * tpl.basic_pct / 100)
@@ -79,12 +82,31 @@ async def start_exam_session(
 
     selected: List[Question] = []
     used_ids = set()
+    type_counts: Dict[str, int] = {}
 
     for tier_name, count in [("basic", n_basic), ("supplementary", n_supp), ("advanced", n_adv)]:
-        for q in by_diff[tier_name][:count]:
+        tier_picked = 0
+        # Pass 1: maximize format variety within each difficulty tier
+        for q in by_diff[tier_name]:
+            if tier_picked >= count:
+                break
+            if q.id in used_ids:
+                continue
+            max_same = max(2, target_total // 4)
+            if type_counts.get(q.question_type, 0) < max_same:
+                selected.append(q)
+                used_ids.add(q.id)
+                type_counts[q.question_type] = type_counts.get(q.question_type, 0) + 1
+                tier_picked += 1
+        # Pass 2: top up tier if strict variety cap left slots open
+        for q in by_diff[tier_name]:
+            if tier_picked >= count:
+                break
             if q.id not in used_ids:
                 selected.append(q)
                 used_ids.add(q.id)
+                type_counts[q.question_type] = type_counts.get(q.question_type, 0) + 1
+                tier_picked += 1
 
     # Top up if any difficulty tier had fewer questions
     if len(selected) < target_total:

@@ -2,6 +2,7 @@
 
 import React, { useMemo } from "react";
 import katex from "katex";
+import { formatVnText } from "@/lib/vn-text";
 
 interface MathTextProps {
   text: string;
@@ -73,13 +74,13 @@ function renderInlineMarkdown(segment: string): React.ReactNode[] {
       if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
         output.push(
           <strong key={k} className="font-semibold text-[#18221D]">
-            {part.slice(2, -2)}
+            {formatVnText(part.slice(2, -2))}
           </strong>
         );
       } else if (part.startsWith("*") && part.endsWith("*") && part.length > 2) {
         output.push(
           <em key={k} className="italic">
-            {part.slice(1, -1)}
+            {formatVnText(part.slice(1, -1))}
           </em>
         );
       } else if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
@@ -89,7 +90,7 @@ function renderInlineMarkdown(segment: string): React.ReactNode[] {
           </code>
         );
       } else {
-        output.push(<React.Fragment key={k}>{part}</React.Fragment>);
+        output.push(<React.Fragment key={k}>{formatVnText(part)}</React.Fragment>);
       }
     });
   });

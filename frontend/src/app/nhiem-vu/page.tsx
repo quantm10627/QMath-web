@@ -6,6 +6,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { QButton } from "@/components/ui/QButton";
 import { apiFetch, getCachedApi } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { formatVnText } from "@/lib/vn-text";
 
 export default function DailyQuestsAndBadgesPage() {
   const { refreshUser } = useAuth();
@@ -60,7 +61,7 @@ export default function DailyQuestsAndBadgesPage() {
                     </span>
                     <Sparkles className="w-5 h-5 text-[#16A34A]" />
                   </div>
-                  <h2 className="font-bold text-lg text-[#14261C] leading-snug">{q.title}</h2>
+                  <h2 className="font-bold text-lg text-[#14261C] leading-snug">{formatVnText(q.title)}</h2>
                   <div className="space-y-1.5 pt-1">
                     <div className="flex justify-between text-xs font-semibold text-[#4B6356]">
                       <span>Tiến độ</span>
@@ -116,10 +117,10 @@ export default function DailyQuestsAndBadgesPage() {
                   <Award className="w-6 h-6" />
                 </div>
                 <div>
-                  <div className="font-bold text-[15px] text-[#14261C]">{b.name}</div>
-                  <p className="text-xs text-[#4B6356] mt-0.5 leading-relaxed">{b.description}</p>
+                  <div className="font-bold text-[15px] text-[#14261C]">{formatVnText(b.name)}</div>
+                  <p className="text-xs text-[#4B6356] mt-0.5 leading-relaxed">{formatVnText(b.description)}</p>
                   <div className={`text-xs font-semibold mt-1.5 ${b.earned ? "text-[#15803D]" : "text-[#647D6E]"}`}>
-                    {b.earned ? "✓ Đã sở hữu" : `Thưởng +${b.reward_stars} Sao`}
+                    {b.earned ? "✓ Đã sở hữu" : `Thưởng +${b.reward_stars}\u00A0Sao`}
                   </div>
                 </div>
               </div>

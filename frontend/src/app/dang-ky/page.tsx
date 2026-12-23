@@ -16,7 +16,6 @@ export default function RegisterPage() {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [textbook, setTextbook] = useState<"KNTT" | "CTST" | "CD">("KNTT");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -27,7 +26,7 @@ export default function RegisterPage() {
     try {
       const user =
         role === "student"
-          ? await registerStudent({ username, password, full_name: fullName, preferred_textbook: textbook })
+          ? await registerStudent({ username, password, full_name: fullName, preferred_textbook: "KNTT" })
           : await registerParent({ email, password, full_name: fullName });
       router.push(defaultRouteForRole(user.role));
     } catch (err: any) {
@@ -97,18 +96,6 @@ export default function RegisterPage() {
                     placeholder="Ví dụ: be_nam_5a"
                     className="w-full px-4 py-3 rounded-2xl border border-[#DCE7DE] focus:border-[#16A34A] focus:outline-none"
                   />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-[#18221D] mb-1">Bộ sách giáo khoa</label>
-                  <select
-                    value={textbook}
-                    onChange={(e) => setTextbook(e.target.value as any)}
-                    className="w-full px-4 py-3 rounded-2xl border border-[#DCE7DE] bg-white font-medium"
-                  >
-                    <option value="KNTT">Kết nối tri thức với cuộc sống</option>
-                    <option value="CTST">Chân trời sáng tạo</option>
-                    <option value="CD">Cánh Diều</option>
-                  </select>
                 </div>
               </>
             ) : (

@@ -13,15 +13,28 @@ import {
   RotateCcw,
   Sparkles,
   Star,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 import { MascotPanda } from "@/components/ui/MascotPanda";
 import { MathText } from "@/components/ui/MathText";
 import { QButton } from "@/components/ui/QButton";
-import { QuestionWidget, StudentQuestion } from "@/components/learning/QuestionWidget";
+import {
+  isQuestionAnswerReady,
+  QuestionWidget,
+  StudentQuestion,
+} from "@/components/learning/QuestionWidget";
 import { TutorDrawer } from "@/components/learning/TutorDrawer";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import {
+  isSoundEnabled,
+  playCelebrationSound,
+  playCorrectSound,
+  playWrongSound,
+  setSoundEnabled,
+} from "@/lib/sound";
 
 export default function PracticeSessionPage() {
   const params = useParams();
@@ -41,7 +54,18 @@ export default function PracticeSessionPage() {
   const [checking, setChecking] = useState(false);
   const [tutorOpen, setTutorOpen] = useState(false);
   const [lastWrongStr, setLastWrongStr] = useState<string>("");
+  const [soundOn, setSoundOn] = useState<boolean>(true);
   const questionStartRef = useRef<number>(Date.now());
+
+  useEffect(() => {
+    setSoundOn(isSoundEnabled());
+  }, []);
+
+  const toggleSound = () => {
+    const next = !soundOn;
+    setSoundOn(next);
+    setSoundEnabled(next);
+  };
 
   useEffect(() => {
     if (!lessonId) return;
@@ -79,6 +103,11 @@ export default function PracticeSessionPage() {
         }),
       });
       setFeedback(res);
+      if (res.is_correct) {
+        playCorrectSound();
+      } else {
+        playWrongSound();
+      }
       setProgress({
         current: res.current_index,
         total: res.queue_length,
@@ -89,7 +118,10 @@ export default function PracticeSessionPage() {
         const raw =
           answerValue.value ??
           answerValue.selected_id ??
-          (typeof answerValue.value === "boolean" ? String(answerValue.value) : "");
+          answerValue.sign ??
+          (answerValue.blanks ? JSON.stringify(answerValue.blanks) : null) ??
+          (answerValue.cells ? JSON.stringify(answerValue.cells) : null) ??
+          (answerValue.slots ? answerValue.slots.join(" ") : "");
         setLastWrongStr(String(raw || ""));
       } else {
         setLastWrongStr("");
@@ -104,6 +136,7 @@ export default function PracticeSessionPage() {
     if (feedback.ready_to_complete) {
       const done = await apiFetch(`/practice/sessions/${sessionId}/complete`, { method: "POST" });
       setCompletion(done);
+      playCelebrationSound();
       refreshUser();
     } else {
       setQuestion(feedback.next_question);
@@ -226,6 +259,19 @@ export default function PracticeSessionPage() {
             <span className="text-sm font-semibold text-[#52635A]">
               {Math.min(progress.current + 1, progress.total)}/{progress.total}
             </span>
+            <button
+              type="button"
+              onClick={toggleSound}
+              aria-label={soundOn ? "Tắt âm thanh" : "Bật âm thanh"}
+              title={soundOn ? "Đang bật âm thanh" : "Đang tắt âm thanh"}
+              className={`p-2 rounded-xl border transition-colors ${
+                soundOn
+                  ? "bg-[#EBF9EF] border-[#BCE5C9] text-[#15803D]"
+                  : "bg-white border-[#DCECE1] text-[#8AA394]"
+              }`}
+            >
+              {soundOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+            </button>
           </div>
         </div>
       </header>
@@ -328,7 +374,7 @@ export default function PracticeSessionPage() {
               <QButton
                 variant="emerald"
                 size="lg"
-                disabled={!answerValue || checking}
+                disabled={!isQuestionAnswerReady(question, answerValue) || checking}
                 onClick={handleCheck}
                 className="min-w-[170px]"
               >

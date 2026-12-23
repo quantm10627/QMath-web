@@ -22,7 +22,17 @@ router = APIRouter(prefix="/admin", tags=["Admin CMS"])
 
 class QuestionCreateIn(BaseModel):
     lesson_id: int
-    question_type: Literal["mcq", "fill_blank", "matching", "ordering", "true_false"]
+    question_type: Literal[
+        "mcq",
+        "fill_blank",
+        "matching",
+        "ordering",
+        "true_false",
+        "inline_blank",
+        "compare_sign",
+        "table_fill",
+        "word_bank",
+    ]
     difficulty_tier: Literal["basic", "supplementary", "advanced"]
     source_type: Literal["procedural", "curated_gdpt", "ai_advanced"] = "curated_gdpt"
     prompt_md: str = Field(min_length=5)

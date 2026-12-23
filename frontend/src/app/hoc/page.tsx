@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  BookOpen,
   Check,
   ChevronDown,
   ChevronUp,
@@ -22,6 +23,7 @@ import { MascotPanda } from "@/components/ui/MascotPanda";
 import { QButton } from "@/components/ui/QButton";
 import { apiFetch, getCachedApi } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { formatVnText } from "@/lib/vn-text";
 
 const PATH_OFFSETS = [0, -44, -68, -24, 40, 68, 24];
 
@@ -36,13 +38,13 @@ const VERTICAL_TOPIC_TITLES: Record<string, string> = {
   C08: "Ôn tập & Tư duy vào Lớp 6",
 };
 
+const HK1_CODES = new Set(["C01", "C02", "C03", "C04"]);
+
 export default function StudentLearningMapPage() {
   const { user, refreshUser } = useAuth();
   const router = useRouter();
-  const [textbook, setTextbook] = useState<"KNTT" | "CTST" | "CD">(
-    user?.student_profile?.preferred_textbook || "KNTT"
-  );
-  const [mapData, setMapData] = useState<any>(() => getCachedApi(`/learn/grade-5/map?textbook=${textbook}`));
+  const [semester, setSemester] = useState<"hk1" | "hk2">("hk1");
+  const [mapData, setMapData] = useState<any>(() => getCachedApi("/learn/grade-5/map?textbook=KNTT"));
   const [summary, setSummary] = useState<any>(() => getCachedApi("/rewards/summary"));
   const [leaderboard, setLeaderboard] = useState<any>(() => getCachedApi("/rewards/leaderboard/weekly"));
   const [activeTopicCode, setActiveTopicCode] = useState<string>("C01");
@@ -50,9 +52,9 @@ export default function StudentLearningMapPage() {
   const [selectedLesson, setSelectedLesson] = useState<any>(null);
   const [claimingQuest, setClaimingQuest] = useState<string | null>(null);
 
-  const loadData = async (tb: string) => {
+  const loadData = async () => {
     const [m, s, lb] = await Promise.all([
-      apiFetch(`/learn/grade-5/map?textbook=${tb}`),
+      apiFetch("/learn/grade-5/map?textbook=KNTT"),
       apiFetch("/rewards/summary"),
       apiFetch("/rewards/leaderboard/weekly"),
     ]);
@@ -63,9 +65,9 @@ export default function StudentLearningMapPage() {
 
   useEffect(() => {
     if (user?.role === "student") {
-      loadData(textbook).catch(() => {});
+      loadData().catch(() => {});
     }
-  }, [user?.role, textbook]);
+  }, [user?.role]);
 
   // Highlight active chapter in the Vertical TOC while scrolling
   useEffect(() => {
@@ -88,7 +90,7 @@ export default function StudentLearningMapPage() {
       if (el) observer.observe(el);
     });
     return () => observer.disconnect();
-  }, [mapData]);
+  }, [mapData, semester]);
 
   const jumpToChapter = (code: string) => {
     setActiveTopicCode(code);
@@ -98,27 +100,27 @@ export default function StudentLearningMapPage() {
     }
   };
 
-  const handleTextbookChange = async (tb: "KNTT" | "CTST" | "CD") => {
-    setTextbook(tb);
-    await apiFetch("/auth/me/preferences", {
-      method: "PATCH",
-      body: JSON.stringify({ preferred_textbook: tb }),
-    }).catch(() => {});
-    refreshUser();
-  };
-
   const claimChest = async (questId: string) => {
     setClaimingQuest(questId);
     try {
       await apiFetch(`/rewards/quests/${questId}/claim`, { method: "POST" });
-      await Promise.all([loadData(textbook), refreshUser()]);
+      await Promise.all([loadData(), refreshUser()]);
     } finally {
       setClaimingQuest(null);
     }
   };
 
   const prof = user?.student_profile;
-  const topics = mapData?.topics || [];
+  const allTopics = mapData?.topics || [];
+  const topics = allTopics.filter((t: any) =>
+    semester === "hk1" ? HK1_CODES.has(t.code) : !HK1_CODES.has(t.code)
+  );
+  const chapterOffset = semester === "hk1" ? 0 : 4;
+
+  const handleSemesterChange = (next: "hk1" | "hk2") => {
+    setSemester(next);
+    setActiveTopicCode(next === "hk1" ? "C01" : "C05");
+  };
 
   const renderVerticalTocItems = (onItemClick?: () => void) => (
     <div className="flex flex-col gap-1.5">
@@ -148,7 +150,7 @@ export default function StudentLearningMapPage() {
                   : "bg-[#EFF6F1] text-[#4B6356]"
               }`}
             >
-              {allDone ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : idx + 1}
+              {allDone ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : chapterOffset + idx + 1}
             </span>
             <span className="flex-1 text-xs leading-snug truncate">
               {VERTICAL_TOPIC_TITLES[t.code] || t.title}
@@ -173,7 +175,7 @@ export default function StudentLearningMapPage() {
         <div className="q-card p-4 space-y-2.5">
           <div className="flex items-center justify-between px-1">
             <h3 className="font-bold text-sm text-[#14261C] flex items-center gap-2">
-              <ListTree className="w-4 h-4 text-[#16A34A]" /> Mục lục chương học
+              <ListTree className="w-4 h-4 text-[#16A34A]" /> Mục lục {semester === "hk1" ? "Học kỳ 1" : "Học kỳ 2"}
             </h3>
             <span className="text-[11px] font-semibold text-[#4B6356]">{topics.length} chương</span>
           </div>
@@ -287,22 +289,36 @@ export default function StudentLearningMapPage() {
             Lộ trình Toán Lớp 5
           </h1>
           <p className="text-sm text-[#4B6356] mt-0.5">
-            Chọn chương ở mục lục dọc để chuyển nhanh hoặc tiếp tục bài học của con.
+            {semester === "hk1"
+              ? "Học kỳ 1 (SGK Tập 1): Phân số, Số thập phân, 4 phép tính và Hình học phẳng."
+              : "Học kỳ 2 (SGK Tập 2): Tỉ số phần trăm, Hình khối, Thời gian – Chuyển động và Ôn tập Lớp 6."}
           </p>
         </div>
-        <div className="flex items-center gap-1 bg-white p-1 rounded-2xl border border-[#DCECE1]">
-          {(["KNTT", "CTST", "CD"] as const).map((tb) => (
-            <button
-              key={tb}
-              type="button"
-              onClick={() => handleTextbookChange(tb)}
-              className={`px-3 py-1.5 rounded-xl font-semibold text-xs transition-colors ${
-                textbook === tb ? "bg-[#16A34A] text-white" : "text-[#4B6356] hover:bg-[#F1F8F3]"
-              }`}
-            >
-              {tb === "KNTT" ? "Kết nối TT" : tb === "CTST" ? "Chân trời ST" : "Cánh Diều"}
-            </button>
-          ))}
+
+        {/* Dedicated 2-Semester Switcher (Học kỳ 1 / Học kỳ 2) */}
+        <div className="inline-flex items-center gap-1.5 bg-white p-1.5 rounded-2xl border border-[#DCECE1] shadow-xs">
+          <button
+            type="button"
+            onClick={() => handleSemesterChange("hk1")}
+            className={`px-4 py-2 rounded-xl font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition-colors ${
+              semester === "hk1"
+                ? "bg-[#16A34A] text-white"
+                : "text-[#4B6356] hover:bg-[#F1F8F3]"
+            }`}
+          >
+            <BookOpen className="w-3.5 h-3.5" /> Học kỳ 1 (Tập 1)
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSemesterChange("hk2")}
+            className={`px-4 py-2 rounded-xl font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition-colors ${
+              semester === "hk2"
+                ? "bg-[#16A34A] text-white"
+                : "text-[#4B6356] hover:bg-[#F1F8F3]"
+            }`}
+          >
+            <BookOpen className="w-3.5 h-3.5" /> Học kỳ 2 (Tập 2)
+          </button>
         </div>
       </div>
 
@@ -315,7 +331,7 @@ export default function StudentLearningMapPage() {
             className="w-full flex items-center justify-between text-sm font-bold text-[#14261C]"
           >
             <span className="flex items-center gap-2">
-              <ListTree className="w-4 h-4 text-[#16A34A]" /> Mục lục 8 chương
+              <ListTree className="w-4 h-4 text-[#16A34A]" /> Mục lục {semester === "hk1" ? "Học kỳ 1" : "Học kỳ 2"} ({topics.length} chương)
             </span>
             {mobileTocOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
           </button>
@@ -341,8 +357,8 @@ export default function StudentLearningMapPage() {
                   <div className="text-xs font-semibold opacity-90">
                     Hoàn thành {topic.completed_lessons}/{topic.total_lessons} bài
                   </div>
-                  <h2 className="text-xl sm:text-2xl font-bold leading-snug">{topic.title}</h2>
-                  <p className="text-sm opacity-90 max-w-xl">{topic.description}</p>
+                  <h2 className="text-xl sm:text-2xl font-bold leading-snug">{formatVnText(topic.title)}</h2>
+                  <p className="text-sm opacity-90 max-w-xl">{formatVnText(topic.description)}</p>
                 </div>
                 {tIdx === 0 && (
                   <div className="hidden sm:block shrink-0 bg-white/15 rounded-2xl p-1.5">
@@ -403,11 +419,11 @@ export default function StudentLearningMapPage() {
                         ))}
                       </div>
 
-                      <div className="text-center max-w-[225px] mt-1">
+                      <div className="text-center max-w-[260px] mt-1">
                         <div className="font-semibold text-sm text-[#14261C] leading-snug">
-                          {lesson.title}
+                          {formatVnText(lesson.title)}
                         </div>
-                        <div className="text-xs text-[#4B6356] mt-0.5">{lesson.textbook_label}</div>
+                        <div className="text-xs text-[#4B6356] mt-0.5">{formatVnText(lesson.textbook_label)}</div>
                       </div>
                     </div>
                   );

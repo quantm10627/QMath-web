@@ -18,7 +18,7 @@ export const metadata: Metadata = {
     template: "%s | QMath Toán Lớp 5",
   },
   description:
-    "Nền tảng học Toán Lớp 5 theo chương trình mới (Kết nối tri thức, Chân trời sáng tạo, Cánh Diều) với bài tập tương tác, Gia sư AI Gấu Trúc Pipo, đề kiểm tra 15/30/60 phút và góc đồng hành Phụ huynh.",
+    "Nền tảng học Toán Lớp 5 chuẩn sách giáo khoa Bộ GD&ĐT (Tập 1 & Tập 2) với bài tập tương tác đa dạng, Gia sư AI Gấu Trúc Pipo, đề kiểm tra 15/30/60 phút và góc đồng hành Phụ huynh.",
   keywords: ["Toán lớp 5", "học toán tiểu học", "ôn thi vào lớp 6", "gia sư toán AI", "QMath"],
   openGraph: {
     title: "QMath — Học Toán Lớp 5 Nhẹ Nhàng, Hiểu Bản Chất Từng Bài Toán",

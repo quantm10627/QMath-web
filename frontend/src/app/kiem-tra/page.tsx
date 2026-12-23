@@ -9,6 +9,7 @@ import { PublicHeader } from "@/components/layout/PublicHeader";
 import { QButton } from "@/components/ui/QButton";
 import { apiFetch, getCachedApi } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { formatVnText, splitExamTitle } from "@/lib/vn-text";
 
 const TIERS = [
   { id: "all", label: "Tất cả" },
@@ -73,10 +74,12 @@ export default function ExamCenterPage() {
     <div className="space-y-8">
       <div className="space-y-1.5">
         <h1 className="text-3xl font-bold text-[#14261C] tracking-tight">
-          Đề kiểm tra Toán Lớp 5
+          {formatVnText("Đề kiểm tra Toán Lớp 5")}
         </h1>
-        <p className="text-[#4B6356] text-[15px]">
-          Luyện phản xạ và phân bổ thời gian với đề 15 phút, 30 phút và 45–60 phút. Sau khi nộp bài, Gia sư Pipo sẽ mở khóa để cùng chữa từng câu sai.
+        <p className="text-[#4B6356] text-[15px] max-w-3xl">
+          {formatVnText(
+            "Luyện phản xạ và phân bổ thời gian với đề 15 phút, 30 phút và 45–60 phút. Sau khi nộp bài, Gia sư Pipo sẽ mở khóa để cùng chữa từng câu sai."
+          )}
         </p>
       </div>
 
@@ -101,22 +104,34 @@ export default function ExamCenterPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {templates.map((tpl) => {
           const style = getExamTierStyle(tpl.tier, tpl.duration_minutes);
+          const titleParts = splitExamTitle(tpl.title);
           return (
             <article key={tpl.id} className="q-card p-6 flex flex-col justify-between gap-4">
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className={`px-3 py-1 rounded-full text-xs font-semibold border ${style.badgeCls}`}>
-                    {tpl.duration_minutes} phút • {tpl.total_questions} câu
+                    {tpl.duration_minutes}&nbsp;phút • {tpl.total_questions}&nbsp;câu
                   </span>
                   <span className="text-xs font-semibold text-[#15803D] flex items-center gap-1">
-                    <Star className="w-4 h-4 fill-[#16A34A]" /> +{tpl.star_reward} Sao
+                    <Star className="w-4 h-4 fill-[#16A34A]" /> +{tpl.star_reward}&nbsp;Sao
                   </span>
                 </div>
-                <h2 className="font-bold text-lg text-[#14261C] leading-snug">{tpl.title}</h2>
-                <p className="text-sm text-[#4B6356] leading-relaxed">{tpl.description}</p>
+                <div className="space-y-0.5">
+                  {titleParts.prefix && (
+                    <div className="text-xs font-semibold text-[#4B6356] tracking-wide">
+                      {titleParts.prefix}
+                    </div>
+                  )}
+                  <h2 className="font-bold text-lg text-[#14261C] leading-snug">
+                    {titleParts.main}
+                  </h2>
+                </div>
+                <p className="text-sm text-[#4B6356] leading-relaxed">
+                  {formatVnText(tpl.description)}
+                </p>
                 {tpl.best_score !== null && tpl.best_score !== undefined && (
                   <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#15803D] bg-[#EBF9EF] px-3 py-1 rounded-xl">
-                    <Award className="w-4 h-4" /> Điểm cao nhất: {tpl.best_score}/10 ({tpl.attempts_count} lần làm)
+                    <Award className="w-4 h-4" /> Điểm cao nhất: {tpl.best_score}/10 ({tpl.attempts_count}&nbsp;lần&nbsp;làm)
                   </div>
                 )}
               </div>
@@ -154,7 +169,9 @@ export default function ExamCenterPage() {
                       <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${style.badgeCls}`}>
                         {style.label}
                       </span>
-                      <span className="font-semibold text-[#14261C] text-sm">{h.template_title}</span>
+                      <span className="font-semibold text-[#14261C] text-sm">
+                        {formatVnText(h.template_title)}
+                      </span>
                     </div>
                     <div className="text-xs text-[#4B6356] flex items-center gap-1.5 mt-1">
                       <Clock className="w-3.5 h-3.5" /> Đúng {h.correct_count}/{h.total_questions} câu
